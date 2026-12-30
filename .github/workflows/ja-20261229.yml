@@ -1,0 +1,35 @@
+name: 第二の契約 日本語版 2026.12.29
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ja-20261229.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == '0617-YI/Second-Pact' && github.ref == 'refs/heads/main' && (github.event.before == 'ec1acda83c3642a363e0cc9556ac5f3aa59e2f15' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download and verify the Japanese offline package
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          for n in 1 2 3; do
+            curl --fail --silent --show-error --retry 3 --location --proto '=https' 'https://yi-0617-play.middleabbey1024.chatgpt.site/downloads/ja.zip' -o Second-Pact-JA.zip
+            echo 'a001a2e6c947d673185df34d85070e22cbe6c97be9fb39b7e698b2d4af397e66  Second-Pact-JA.zip' | sha256sum -c - && break
+            sleep 8
+          done
+          echo 'a001a2e6c947d673185df34d85070e22cbe6c97be9fb39b7e698b2d4af397e66  Second-Pact-JA.zip' | sha256sum -c -
+      - name: Publish the verified ZIP as a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view v2026.12.29-ja >/dev/null 2>&1; then
+            gh release create v2026.12.29-ja "$RUNNER_TEMP/Second-Pact-JA.zip#第二の契約 日本語版 2026.12.29（428 MB）" \
+              --target "$(git rev-parse HEAD)" --title "第二の契約 日本語版 2026.12.29" --notes-file docs/ja-20261229.md
+          fi
+          test "$(gh release view v2026.12.29-ja --json assets --jq '.assets[] | select(.name == "Second-Pact-JA.zip") | .digest')" = 'sha256:a001a2e6c947d673185df34d85070e22cbe6c97be9fb39b7e698b2d4af397e66'
